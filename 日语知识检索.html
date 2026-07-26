@@ -1,0 +1,2573 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>📚 日语知识检索 · 高级筛选</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js">
+    </script>
+    <style>
+        /* ===== CSS Variables ===== */
+        :root {
+            --primary: #2c3e7a;
+            --primary-light: #3a5699;
+            --primary-dark: #1a2a5a;
+            --bg: #f5f7fc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-secondary: #475569;
+            --text-light: #94a3b8;
+            --border: #e2e8f0;
+            --shadow: 0 8px 30px rgba(44, 62, 122, 0.10);
+            --radius: 16px;
+            --radius-sm: 10px;
+            --transition: 0.25s ease;
+            --max-width: 1200px;
+            --shelf-bg: #f0ede8;
+            --shelf-wood: #b8956e;
+            --shelf-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0 20px 40px;
+        }
+        a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        button {
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 14px;
+            border: none;
+            background: none;
+            outline: none;
+            transition: var(--transition);
+        }
+        .app {
+            width: 100%;
+            max-width: var(--max-width);
+            margin: 0 auto;
+            padding-top: 16px;
+        }
+
+        /* ===== Header ===== */
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 16px 0 20px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 24px;
+        }
+        .header h1 {
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .header h1 span {
+            font-weight: 400;
+            font-size: 18px;
+            -webkit-text-fill-color: var(--text-secondary);
+            background: none;
+        }
+        .header-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .header-actions button {
+            padding: 8px 18px;
+            border-radius: 30px;
+            font-weight: 500;
+            font-size: 13px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .header-actions button:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: #f0f4ff;
+            box-shadow: 0 2px 8px rgba(44, 62, 122, 0.08);
+        }
+        .header-actions button.primary-btn {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
+        }
+        .header-actions button.primary-btn:hover {
+            background: var(--primary-dark);
+            border-color: var(--primary-dark);
+            color: #fff;
+        }
+        .header-actions button.shelf-btn {
+            background: #f0ede8;
+            border-color: #d4c9b8;
+            color: #6b5a44;
+        }
+        .header-actions button.shelf-btn:hover {
+            background: #e5dcd0;
+            border-color: #b8956e;
+            color: #4a3d2e;
+        }
+        .badge {
+            font-size: 12px;
+            background: #eef2f6;
+            padding: 2px 12px;
+            border-radius: 20px;
+            color: var(--text-secondary);
+            margin-left: 8px;
+            font-weight: 400;
+            -webkit-text-fill-color: var(--text-secondary);
+        }
+
+        /* ===== Search & Filter ===== */
+        .search-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 4px 0 12px;
+            width: 100%;
+            gap: 12px;
+        }
+        .search-box {
+            position: relative;
+            width: 100%;
+            max-width: 680px;
+        }
+        .search-box input {
+            width: 100%;
+            padding: 16px 24px 16px 56px;
+            font-size: 17px;
+            border: 2px solid var(--border);
+            border-radius: 60px;
+            background: var(--card-bg);
+            color: var(--text);
+            transition: var(--transition);
+            box-shadow: var(--shadow);
+            outline: none;
+        }
+        .search-box input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 8px 30px rgba(44, 62, 122, 0.14);
+        }
+        .search-box input::placeholder {
+            color: var(--text-light);
+            font-weight: 300;
+        }
+        .search-box .icon {
+            position: absolute;
+            left: 22px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 20px;
+            color: var(--text-light);
+            pointer-events: none;
+        }
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 12px 18px;
+            width: 100%;
+            max-width: 860px;
+            background: var(--card-bg);
+            padding: 14px 20px 18px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            margin-top: 4px;
+        }
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            flex: 1 1 140px;
+            min-width: 110px;
+        }
+        .filter-group label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+        }
+        .filter-group select,
+        .filter-group input {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            background: var(--bg);
+            font-size: 14px;
+            color: var(--text);
+            outline: none;
+            transition: var(--transition);
+            width: 100%;
+        }
+        .filter-group select:focus,
+        .filter-group input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(44, 62, 122, 0.10);
+        }
+        .filter-group input::placeholder {
+            color: var(--text-light);
+            font-weight: 300;
+        }
+        .filter-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            padding-top: 6px;
+        }
+        .filter-actions button {
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-weight: 500;
+            font-size: 13px;
+            background: var(--primary);
+            color: #fff;
+            border: 1px solid var(--primary);
+        }
+        .filter-actions button:hover {
+            background: var(--primary-dark);
+            border-color: var(--primary-dark);
+        }
+        .filter-actions button.secondary {
+            background: transparent;
+            color: var(--text-secondary);
+            border-color: var(--border);
+        }
+        .filter-actions button.secondary:hover {
+            background: #f1f5f9;
+            color: var(--text);
+        }
+        .search-hint {
+            font-size: 14px;
+            color: var(--text-light);
+            letter-spacing: 0.3px;
+            margin-top: 2px;
+        }
+        .search-hint strong {
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        /* ===== Status / Empty ===== */
+        .status-area {
+            width: 100%;
+            text-align: center;
+            padding: 60px 20px 40px;
+            color: var(--text-light);
+        }
+        .status-area .emoji {
+            font-size: 48px;
+            display: block;
+            margin-bottom: 16px;
+        }
+        .status-area .msg {
+            font-size: 18px;
+            font-weight: 400;
+            color: var(--text-secondary);
+        }
+        .status-area .sub {
+            font-size: 14px;
+            color: var(--text-light);
+            margin-top: 6px;
+        }
+        .status-area .sub button {
+            color: var(--primary);
+            font-weight: 500;
+            text-decoration: underline;
+            background: none;
+            border: none;
+            padding: 0 4px;
+        }
+        .status-area .sub button:hover {
+            color: var(--primary-dark);
+        }
+
+        /* ===== Results ===== */
+        .results-container {
+            width: 100%;
+            margin-top: 16px;
+        }
+        .results-stats {
+            font-size: 14px;
+            color: var(--text-secondary);
+            padding: 8px 4px 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .results-stats .count {
+            font-weight: 600;
+            color: var(--text);
+        }
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 18px;
+            padding-top: 18px;
+        }
+
+        /* ===== Card ===== */
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 20px 22px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            transition: var(--transition);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            position: relative;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(44, 62, 122, 0.13);
+            border-color: var(--primary-light);
+        }
+        .card .title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text);
+            line-height: 1.3;
+        }
+        .card .meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 12px;
+            margin: 2px 0;
+        }
+        .card .tag {
+            font-size: 12px;
+            font-weight: 500;
+            padding: 3px 12px;
+            border-radius: 30px;
+            background: #eef2f6;
+            color: var(--text-secondary);
+            letter-spacing: 0.3px;
+        }
+        .card .tag.grammar {
+            background: #dbeafe;
+            color: #1e4a8a;
+        }
+        .card .tag.vocab {
+            background: #d1fae5;
+            color: #0b6e4f;
+        }
+        .card .tag.level {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .card .book-info {
+            font-size: 14px;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .card .book-info .book-icon {
+            opacity: 0.6;
+        }
+        .card .detail-preview {
+            font-size: 14px;
+            color: var(--text-light);
+            margin-top: 4px;
+            border-top: 1px dashed var(--border);
+            padding-top: 10px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            line-height: 1.5;
+        }
+        .card .click-hint {
+            font-size: 12px;
+            color: var(--text-light);
+            margin-top: 4px;
+            opacity: 0.6;
+            text-align: right;
+        }
+
+        /* ===== Pagination ===== */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            padding: 28px 0 12px;
+            flex-wrap: wrap;
+        }
+        .pagination button {
+            padding: 6px 16px;
+            border-radius: 30px;
+            border: 1px solid var(--border);
+            background: var(--card-bg);
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 500;
+            transition: var(--transition);
+            min-width: 40px;
+        }
+        .pagination button:hover:not(:disabled) {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: #f0f4ff;
+        }
+        .pagination button.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
+        }
+        .pagination button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .pagination .page-info {
+            font-size: 14px;
+            color: var(--text-secondary);
+            padding: 0 8px;
+        }
+        .pagination .jump-box {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-left: 12px;
+            border-left: 1px solid var(--border);
+            padding-left: 14px;
+        }
+        .pagination .jump-box input {
+            width: 54px;
+            padding: 4px 6px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            text-align: center;
+            font-size: 14px;
+            background: var(--card-bg);
+            outline: none;
+        }
+        .pagination .jump-box input:focus {
+            border-color: var(--primary);
+        }
+        .pagination .jump-box button {
+            padding: 4px 14px;
+            min-width: auto;
+            font-size: 13px;
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+        .pagination .jump-box button:hover {
+            background: var(--primary-dark);
+            border-color: var(--primary-dark);
+        }
+
+        /* ===== Modal (通用) ===== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(6px);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            animation: fadeIn 0.25s ease;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        .modal-box {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            max-width: 680px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 32px 36px 28px;
+            box-shadow: 0 24px 80px rgba(0, 0, 0, 0.25);
+            animation: slideUp 0.3s ease;
+            position: relative;
+        }
+        .modal-box .close-btn {
+            position: absolute;
+            top: 16px;
+            right: 20px;
+            font-size: 28px;
+            line-height: 1;
+            color: var(--text-light);
+            background: none;
+            border: none;
+            padding: 4px 8px;
+            transition: var(--transition);
+            border-radius: 8px;
+        }
+        .modal-box .close-btn:hover {
+            color: var(--text);
+            background: #f1f5f9;
+        }
+        .modal-box .modal-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            padding-right: 36px;
+        }
+        .modal-box .modal-subtitle {
+            font-size: 15px;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+        .modal-box .modal-subtitle .tag {
+            font-size: 13px;
+        }
+        .modal-box .detail-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin: 16px 0 10px;
+        }
+        .modal-box .detail-item {
+            display: flex;
+            flex-wrap: wrap;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+        }
+        .modal-box .detail-item .label {
+            font-weight: 600;
+            color: var(--text-secondary);
+            min-width: 80px;
+            font-size: 14px;
+        }
+        .modal-box .detail-item .value {
+            font-size: 15px;
+            color: var(--text);
+            word-break: break-word;
+            flex: 1;
+        }
+        .modal-box .detail-item .value a {
+            color: var(--primary);
+            word-break: break-all;
+        }
+        .modal-box .detail-item .value a:hover {
+            text-decoration: underline;
+        }
+        .modal-box .links-section {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 2px solid var(--border);
+        }
+        .modal-box .links-section .label {
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 14px;
+            display: block;
+            margin-bottom: 8px;
+        }
+        .modal-box .links-section .link-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .modal-box .links-section .link-btn {
+            padding: 6px 18px;
+            border-radius: 30px;
+            background: #f0f4ff;
+            color: var(--primary);
+            border: 1px solid #dbeafe;
+            font-size: 13px;
+            font-weight: 500;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .modal-box .links-section .link-btn:hover {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+            text-decoration: none;
+        }
+        .modal-box .links-section .no-link {
+            color: var(--text-light);
+            font-size: 14px;
+        }
+
+        /* ===== 书架 Modal ===== */
+        .shelf-modal .modal-box {
+            max-width: 860px;
+            padding: 28px 32px 32px;
+            background: var(--shelf-bg);
+        }
+        .shelf-modal .modal-box .close-btn {
+            top: 14px;
+            right: 18px;
+            color: #7a6b5a;
+        }
+        .shelf-modal .modal-box .close-btn:hover {
+            background: rgba(0, 0, 0, 0.06);
+            color: #3d3228;
+        }
+        .shelf-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding-bottom: 14px;
+            border-bottom: 2px solid #d4c9b8;
+        }
+        .shelf-header h2 {
+            font-size: 24px;
+            font-weight: 700;
+            color: #4a3d2e;
+            letter-spacing: -0.3px;
+        }
+        .shelf-header .shelf-count {
+            font-size: 14px;
+            color: #8a7a66;
+            margin-left: auto;
+        }
+        .shelf-back-btn {
+            padding: 6px 18px;
+            border-radius: 30px;
+            border: 1px solid #d4c9b8;
+            background: rgba(255, 255, 255, 0.6);
+            color: #6b5a44;
+            font-size: 13px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .shelf-back-btn:hover {
+            background: #fff;
+            border-color: #b8956e;
+            color: #4a3d2e;
+        }
+
+        .shelf-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 16px;
+        }
+        .shelf-book-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 18px 16px 16px;
+            box-shadow: var(--shelf-shadow);
+            border: 1px solid #e5ddd0;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            position: relative;
+        }
+        .shelf-book-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.10);
+            border-color: var(--shelf-wood);
+        }
+        .shelf-book-card .book-icon {
+            font-size: 32px;
+            margin-bottom: 2px;
+        }
+        .shelf-book-card .book-name {
+            font-size: 17px;
+            font-weight: 600;
+            color: #2c241a;
+            line-height: 1.2;
+        }
+        .shelf-book-card .book-meta {
+            font-size: 13px;
+            color: #8a7a66;
+            line-height: 1.4;
+        }
+        .shelf-book-card .book-pages-count {
+            font-size: 12px;
+            color: var(--text-light);
+            margin-top: 4px;
+            padding-top: 6px;
+            border-top: 1px solid #f0ebe4;
+        }
+        .shelf-book-card .book-pages-count strong {
+            color: var(--text-secondary);
+        }
+
+        /* 书架页码视图 */
+        .shelf-pages-view {
+            display: none;
+        }
+        .shelf-pages-view.active {
+            display: block;
+        }
+
+        .shelf-pages-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #d4c9b8;
+            flex-wrap: wrap;
+        }
+        .shelf-pages-header .book-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #3d3228;
+        }
+        .shelf-pages-header .book-sub {
+            font-size: 14px;
+            color: #8a7a66;
+            margin-left: auto;
+        }
+
+        .shelf-pages-nav {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 30px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            border: 1px solid #e5ddd0;
+        }
+        .shelf-pages-nav button {
+            padding: 4px 14px;
+            border-radius: 20px;
+            border: 1px solid #d4c9b8;
+            background: #fff;
+            color: #3d3228;
+            font-size: 13px;
+            transition: var(--transition);
+        }
+        .shelf-pages-nav button:hover:not(:disabled) {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+        .shelf-pages-nav button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .shelf-pages-nav input[type="number"] {
+            width: 56px;
+            padding: 4px 6px;
+            border: 1px solid #d4c9b8;
+            border-radius: 20px;
+            text-align: center;
+            font-size: 14px;
+            background: #fff;
+            outline: none;
+        }
+        .shelf-pages-nav input[type="number"]:focus {
+            border-color: var(--primary);
+        }
+        .shelf-pages-nav .nav-info {
+            font-size: 14px;
+            color: #6b5a44;
+        }
+
+        .shelf-pages-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+            gap: 10px;
+            max-height: 40vh;
+            overflow-y: auto;
+            padding-right: 4px;
+            margin-bottom: 8px;
+        }
+        .shelf-pages-grid .page-btn {
+            padding: 10px 4px;
+            border-radius: 10px;
+            border: 1px solid #e5ddd0;
+            background: #fff;
+            color: #3d3228;
+            font-size: 14px;
+            font-weight: 500;
+            text-align: center;
+            transition: var(--transition);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+            cursor: pointer;
+        }
+        .shelf-pages-grid .page-btn:hover:not(.no-link) {
+            border-color: var(--primary);
+            background: #f0f4ff;
+            color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(44, 62, 122, 0.10);
+        }
+        .shelf-pages-grid .page-btn.no-link {
+            opacity: 0.45;
+            cursor: not-allowed;
+            background: #f5f2ed;
+        }
+        .shelf-pages-grid .page-btn .page-num {
+            display: block;
+            font-size: 15px;
+        }
+        .shelf-pages-grid .page-btn .page-status {
+            font-size: 10px;
+            color: var(--text-light);
+        }
+        .shelf-pages-grid .page-btn.has-link .page-status {
+            color: #0b6e4f;
+        }
+        .shelf-pages-grid .page-btn.active-page {
+            border-color: var(--primary);
+            background: #dbeafe;
+            box-shadow: 0 0 0 2px var(--primary-light);
+        }
+
+        .shelf-empty {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-light);
+        }
+        .shelf-empty .emoji {
+            font-size: 36px;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        /* ===== 全屏阅读器 ===== */
+        #fullscreenReader {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: #ffffff;
+            display: none;
+            flex-direction: column;
+        }
+        #fullscreenReader.active {
+            display: flex;
+        }
+
+        #fullscreenReader .reader-nav {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 20px;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+            flex-shrink: 0;
+            z-index: 10;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+        }
+        #fullscreenReader .reader-nav button {
+            padding: 6px 18px;
+            border-radius: 30px;
+            border: 1px solid var(--border);
+            background: var(--card-bg);
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+        #fullscreenReader .reader-nav button:hover:not(:disabled) {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: #f0f4ff;
+        }
+        #fullscreenReader .reader-nav button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        #fullscreenReader .reader-nav .page-info {
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text);
+            min-width: 80px;
+            text-align: center;
+        }
+        #fullscreenReader .reader-nav input[type="number"] {
+            width: 60px;
+            padding: 6px 8px;
+            border: 1px solid var(--border);
+            border-radius: 30px;
+            text-align: center;
+            font-size: 14px;
+            background: var(--card-bg);
+            outline: none;
+        }
+        #fullscreenReader .reader-nav input[type="number"]:focus {
+            border-color: var(--primary);
+        }
+        #fullscreenReader .reader-nav .nav-close {
+            margin-left: auto;
+            color: #b91c1c;
+            background: transparent;
+            border: none;
+            font-size: 16px;
+            font-weight: 500;
+            padding: 6px 14px;
+        }
+        #fullscreenReader .reader-nav .nav-close:hover {
+            background: #fee2e2;
+            border-radius: 30px;
+        }
+        #fullscreenReader .reader-nav .nav-new-window {
+            color: var(--primary);
+        }
+
+        #fullscreenReader .reader-content {
+            flex: 1;
+            position: relative;
+            background: #fafaf8;
+            overflow: hidden;
+        }
+        #fullscreenReader .reader-content iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: none;
+        }
+        #fullscreenReader .reader-content img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            display: none;
+            margin: 0 auto;
+        }
+        #fullscreenReader .reader-content .reader-error {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-light);
+            gap: 16px;
+            padding: 40px;
+            text-align: center;
+        }
+        #fullscreenReader .reader-content .reader-error .err-icon {
+            font-size: 56px;
+        }
+        #fullscreenReader .reader-content .reader-error .err-link {
+            color: var(--primary);
+            text-decoration: underline;
+            font-weight: 500;
+        }
+
+        /* ===== Animations ===== */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px) scale(0.97);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* ===== Scrollbar ===== */
+        .modal-box::-webkit-scrollbar,
+        .shelf-pages-grid::-webkit-scrollbar {
+            width: 5px;
+        }
+        .modal-box::-webkit-scrollbar-track,
+        .shelf-pages-grid::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .modal-box::-webkit-scrollbar-thumb,
+        .shelf-pages-grid::-webkit-scrollbar-thumb {
+            background: #d4c9b8;
+            border-radius: 10px;
+        }
+        .modal-box::-webkit-scrollbar-thumb:hover,
+        .shelf-pages-grid::-webkit-scrollbar-thumb:hover {
+            background: #b8956e;
+        }
+
+        /* ===== Responsive ===== */
+        @media (max-width: 640px) {
+            .header h1 {
+                font-size: 20px;
+            }
+            .header h1 span {
+                font-size: 14px;
+            }
+            .header-actions button {
+                font-size: 12px;
+                padding: 6px 14px;
+            }
+            .search-box input {
+                font-size: 15px;
+                padding: 14px 20px 14px 48px;
+            }
+            .search-box .icon {
+                left: 18px;
+                font-size: 18px;
+            }
+            .filter-bar {
+                padding: 12px 14px;
+                gap: 10px;
+            }
+            .filter-group {
+                flex: 1 1 100%;
+                min-width: 0;
+            }
+            .filter-actions {
+                width: 100%;
+                justify-content: flex-end;
+            }
+            .results-grid {
+                grid-template-columns: 1fr;
+                gap: 14px;
+            }
+            .card {
+                padding: 16px 18px;
+            }
+            .modal-box {
+                padding: 24px 20px 20px;
+            }
+            .modal-box .modal-title {
+                font-size: 20px;
+            }
+            .modal-box .detail-item .label {
+                min-width: 60px;
+                font-size: 13px;
+            }
+            .modal-box .detail-item .value {
+                font-size: 14px;
+            }
+            .status-area .emoji {
+                font-size: 36px;
+            }
+            .status-area .msg {
+                font-size: 16px;
+            }
+            .pagination .jump-box {
+                margin-left: 6px;
+                padding-left: 8px;
+            }
+            .pagination .jump-box input {
+                width: 44px;
+            }
+            .shelf-modal .modal-box {
+                padding: 20px 16px 24px;
+            }
+            .shelf-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+                gap: 12px;
+            }
+            .shelf-book-card {
+                padding: 14px 12px;
+            }
+            .shelf-pages-grid {
+                grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+                gap: 8px;
+                max-height: 30vh;
+            }
+            .shelf-pages-grid .page-btn {
+                padding: 8px 2px;
+                font-size: 13px;
+            }
+            .shelf-pages-nav {
+                gap: 6px;
+                padding: 6px 10px;
+            }
+            .shelf-pages-nav input[type="number"] {
+                width: 48px;
+            }
+            #fullscreenReader .reader-nav {
+                gap: 8px;
+                padding: 8px 12px;
+            }
+            #fullscreenReader .reader-nav input[type="number"] {
+                width: 50px;
+            }
+        }
+        @media (max-width: 400px) {
+            .header-actions button {
+                font-size: 11px;
+                padding: 5px 10px;
+            }
+            .search-box input {
+                font-size: 14px;
+                padding: 12px 16px 12px 42px;
+            }
+            .search-box .icon {
+                left: 14px;
+                font-size: 16px;
+            }
+            .filter-group select,
+            .filter-group input {
+                font-size: 13px;
+                padding: 6px 10px;
+            }
+            .shelf-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        .hidden {
+            display: none !important;
+        }
+        .text-center {
+            text-align: center;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            color: #fff;
+            padding: 12px 28px;
+            border-radius: 50px;
+            font-size: 14px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+            z-index: 10000;
+            opacity: 0;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            pointer-events: none;
+            max-width: 90%;
+            text-align: center;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+        .toast.success {
+            background: #0b6e4f;
+        }
+        .toast.error {
+            background: #b91c1c;
+        }
+        .toast.info {
+            background: #1e4a8a;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app" id="app">
+        <!-- Header -->
+        <header class="header">
+            <h1>
+                📚 日语知识检索
+                <span>文法 · 词汇</span>
+                <span class="badge" id="dataBadge">未加载</span>
+            </h1>
+            <div class="header-actions">
+                <button onclick="triggerUploadExcel()" title="上传 .xlsx / .xls 文件">📤 上传Excel</button>
+                <button onclick="triggerLoadJSON()" title="加载已导出的 JSON 数据">📂 加载数据</button>
+                <button class="primary-btn" onclick="exportData()" title="将当前数据导出为 JSON">📥 导出数据</button>
+                <button class="shelf-btn" onclick="openShelf()" title="按书籍浏览页码" id="shelfBtn">📚 书架</button>
+            </div>
+        </header>
+
+        <!-- Search & Filter -->
+        <section class="search-section">
+            <div class="search-box">
+                <span class="icon">🔍</span>
+                <input type="text" id="searchInput" placeholder="输入知识点或假名、汉字进行搜索…" autocomplete="off" />
+            </div>
+            <div class="filter-bar" id="filterBar">
+                <div class="filter-group">
+                    <label for="filterType">类别</label>
+                    <select id="filterType"><option value="">全部</option></select>
+                </div>
+                <div class="filter-group">
+                    <label for="filterBook">书籍</label>
+                    <select id="filterBook"><option value="">全部</option></select>
+                </div>
+                <div class="filter-group">
+                    <label for="filterVersion">版本</label>
+                    <select id="filterVersion"><option value="">全部</option></select>
+                </div>
+                <div class="filter-group">
+                    <label for="filterLevel">级别</label>
+                    <select id="filterLevel"><option value="">全部</option></select>
+                </div>
+                <div class="filter-actions">
+                    <button onclick="applyFilters()">🔍 筛选</button>
+                    <button class="secondary" onclick="resetFilters()">重置</button>
+                </div>
+            </div>
+            <div class="search-hint">
+                💡 支持模糊检索 · 多条件组合筛选 · 共 <strong id="totalCount">0</strong> 条数据
+            </div>
+        </section>
+
+        <!-- Status / Results -->
+        <div id="statusArea" class="status-area">
+            <span class="emoji">📖</span>
+            <div class="msg">请上传 Excel 或加载数据开始检索</div>
+            <div class="sub">
+                <button onclick="triggerUploadExcel()">上传 Excel</button>
+                &nbsp;或&nbsp;
+                <button onclick="triggerLoadJSON()">加载 JSON</button>
+            </div>
+        </div>
+
+        <div id="resultsArea" class="results-container hidden">
+            <div class="results-stats">
+                <span>找到 <span class="count" id="resultCount">0</span> 条结果</span>
+                <span id="resultMeta"></span>
+            </div>
+            <div class="results-grid" id="resultsGrid"></div>
+            <div class="pagination" id="pagination"></div>
+        </div>
+    </div>
+
+    <!-- 详情 Modal -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-box" id="modalBox">
+            <button class="close-btn" id="modalCloseBtn">&times;</button>
+            <div class="modal-title" id="modalTitle">—</div>
+            <div class="modal-subtitle" id="modalSubtitle"></div>
+            <div class="detail-grid" id="modalDetailGrid"></div>
+            <div class="links-section" id="modalLinks"></div>
+        </div>
+    </div>
+
+    <!-- 书架 Modal -->
+    <div class="modal-overlay shelf-modal" id="shelfModal">
+        <div class="modal-box" id="shelfModalBox">
+            <button class="close-btn" id="shelfCloseBtn">&times;</button>
+            <!-- 书架主视图：书籍列表 -->
+            <div id="shelfMainView">
+                <div class="shelf-header">
+                    <h2>📚 书架</h2>
+                    <span class="shelf-count" id="shelfBookCount">0 本书</span>
+                </div>
+                <div class="shelf-grid" id="shelfGrid"></div>
+            </div>
+            <!-- 页码视图 -->
+            <div id="shelfPagesView" class="shelf-pages-view">
+                <div class="shelf-pages-header">
+                    <button class="shelf-back-btn" onclick="shelfGoBack()">‹ 返回书架</button>
+                    <span class="book-title" id="shelfPagesBookTitle">—</span>
+                    <span class="book-sub" id="shelfPagesBookSub"></span>
+                </div>
+                <div class="shelf-pages-nav" id="shelfPagesNav">
+                    <button onclick="shelfNavigateList(-1)" id="shelfListPrevBtn" disabled>◀ 上一页</button>
+                    <span class="nav-info" id="shelfListNavInfo">0 / 0</span>
+                    <button onclick="shelfNavigateList(1)" id="shelfListNextBtn" disabled>下一页 ▶</button>
+                    <span class="nav-label">跳转</span>
+                    <input type="number" id="shelfListJumpInput" min="1" placeholder="页码" />
+                    <button onclick="shelfListJumpTo()">跳转</button>
+                    <button onclick="shelfOpenReader()" style="background:var(--primary);color:#fff;border-color:var(--primary);">📖 全屏阅读</button>
+                </div>
+                <div class="shelf-pages-grid" id="shelfPagesGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== 全屏阅读器 ===== -->
+    <div id="fullscreenReader">
+        <div class="reader-nav">
+            <button onclick="shelfReaderNavigate(-1)" id="readerPrevBtn" disabled>◀ 上一页</button>
+            <span class="page-info" id="readerPageInfo">0 / 0</span>
+            <button onclick="shelfReaderNavigate(1)" id="readerNextBtn" disabled>下一页 ▶</button>
+            <span>跳转</span>
+            <input type="number" id="readerJumpInput" min="1" placeholder="页码" />
+            <button onclick="shelfReaderJump()">跳转</button>
+            <button class="nav-new-window" onclick="shelfOpenNewWindow()">🔗 新窗口</button>
+            <button class="nav-close" onclick="shelfCloseReader()">✕ 关闭</button>
+        </div>
+        <div class="reader-content">
+            <iframe id="fsReaderIframe" sandbox="allow-scripts allow-same-origin allow-popups allow-forms"></iframe>
+            <img id="fsReaderImg" />
+            <div class="reader-error" id="fsReaderError">
+                <span class="err-icon">⚠️</span>
+                <p>无法嵌入此链接，可能是由于跨域限制或链接无效。</p>
+                <a href="#" id="fsReaderDirectLink" target="_blank" class="err-link">在新窗口中打开</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden file inputs -->
+    <input type="file" id="fileInputExcel" accept=".xlsx,.xls" style="display:none" />
+    <input type="file" id="fileInputJSON" accept=".json" style="display:none" />
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ============================================================
+        //  全局状态
+        // ============================================================
+        const STATE = {
+            allData: [],
+            filtered: [],
+            currentPage: 1,
+            pageSize: 20,
+            totalFiltered: 0,
+            loaded: false,
+            loading: false,
+            filters: { type: '', book: '', version: '', level: '' },
+            keyword: '',
+            shelfBooks: [],
+            shelfBookMap: {},
+            currentShelfBookId: null,
+            currentPageIndex: 0,
+        };
+
+        // ============================================================
+        //  DOM 引用
+        // ============================================================
+        const $ = (id) => document.getElementById(id);
+        const searchInput = $('searchInput');
+        const filterType = $('filterType');
+        const filterBook = $('filterBook');
+        const filterVersion = $('filterVersion');
+        const filterLevel = $('filterLevel');
+        const resultsGrid = $('resultsGrid');
+        const pagination = $('pagination');
+        const statusArea = $('statusArea');
+        const resultsArea = $('resultsArea');
+        const resultCount = $('resultCount');
+        const resultMeta = $('resultMeta');
+        const totalCount = $('totalCount');
+        const dataBadge = $('dataBadge');
+        const modalOverlay = $('modalOverlay');
+        const modalCloseBtn = $('modalCloseBtn');
+        const modalTitle = $('modalTitle');
+        const modalSubtitle = $('modalSubtitle');
+        const modalDetailGrid = $('modalDetailGrid');
+        const modalLinks = $('modalLinks');
+        const fileInputExcel = $('fileInputExcel');
+        const fileInputJSON = $('fileInputJSON');
+        const toastEl = $('toast');
+
+        const shelfModal = $('shelfModal');
+        const shelfCloseBtn = $('shelfCloseBtn');
+        const shelfGrid = $('shelfGrid');
+        const shelfPagesGrid = $('shelfPagesGrid');
+        const shelfMainView = $('shelfMainView');
+        const shelfPagesView = $('shelfPagesView');
+        const shelfBookCount = $('shelfBookCount');
+        const shelfPagesBookTitle = $('shelfPagesBookTitle');
+        const shelfPagesBookSub = $('shelfPagesBookSub');
+        const shelfListNavInfo = $('shelfListNavInfo');
+        const shelfListPrevBtn = $('shelfListPrevBtn');
+        const shelfListNextBtn = $('shelfListNextBtn');
+        const shelfListJumpInput = $('shelfListJumpInput');
+
+        // 全屏阅读器
+        const fsReader = $('fullscreenReader');
+        const fsIframe = $('fsReaderIframe');
+        const fsImg = $('fsReaderImg');
+        const fsError = $('fsReaderError');
+        const fsDirectLink = $('fsReaderDirectLink');
+        const readerPageInfo = $('readerPageInfo');
+        const readerPrevBtn = $('readerPrevBtn');
+        const readerNextBtn = $('readerNextBtn');
+        const readerJumpInput = $('readerJumpInput');
+
+        // ============================================================
+        //  Toast
+        // ============================================================
+        let toastTimer = null;
+
+        function showToast(msg, type = 'info') {
+            if (toastTimer) { clearTimeout(toastTimer);
+                toastTimer = null; }
+            toastEl.textContent = msg;
+            toastEl.className = 'toast ' + type;
+            void toastEl.offsetWidth;
+            toastEl.classList.add('show');
+            toastTimer = setTimeout(() => {
+                toastEl.classList.remove('show');
+                toastTimer = null;
+            }, 2800);
+        }
+
+        // ============================================================
+        //  数据解析
+        // ============================================================
+        function parseGrammarSheet(rows, pageJumpMap) {
+            const result = [];
+            if (!rows || rows.length < 2) return result;
+            const headers = rows[0];
+            const findIdx = (label) => {
+                for (let i = 0; i < headers.length; i++) {
+                    if (String(headers[i]).trim() === label) return i;
+                }
+                return -1;
+            };
+            const idx = {
+                id: findIdx('序号'),
+                name: findIdx('知识点'),
+                category: findIdx('类别'),
+                level: findIdx('级别'),
+                book: findIdx('书籍名'),
+                version: findIdx('版本'),
+                author: findIdx('作者'),
+                page: findIdx('页数'),
+            };
+            for (let i = 1; i < rows.length; i++) {
+                const r = rows[i];
+                if (!r || r.length === 0) continue;
+                const name = String(r[idx.name] || '').trim();
+                if (!name) continue;
+                const book = String(r[idx.book] || '').trim();
+                const version = String(r[idx.version] || '').trim();
+                const author = String(r[idx.author] || '').trim();
+                const pageRaw = String(r[idx.page] || '').trim();
+                const links = [];
+                if (pageRaw && book && version && author) {
+                    const pages = pageRaw.split(',').map(s => s.trim()).filter(Boolean);
+                    for (const p of pages) {
+                        const key = buildPageKey(book, version, author, p);
+                        if (pageJumpMap[key]) links.push(pageJumpMap[key]);
+                    }
+                }
+                result.push({
+                    id: String(r[idx.id] || '').trim(),
+                    name: name,
+                    type: '语法',
+                    category: String(r[idx.category] || '').trim(),
+                    level: String(r[idx.level] || '').trim(),
+                    book: book,
+                    version: version,
+                    author: author,
+                    page: pageRaw,
+                    links: links.filter(Boolean),
+                    detail: String(r[idx.category] || '').trim() + ' · ' + String(r[idx.level] || '').trim(),
+                    raw: r,
+                });
+            }
+            return result;
+        }
+
+        function parseVocabSheet(rows, pageJumpMap) {
+            const result = [];
+            if (!rows || rows.length < 2) return result;
+            const headers = rows[0];
+            const findIdx = (label) => {
+                for (let i = 0; i < headers.length; i++) {
+                    if (String(headers[i]).trim() === label) return i;
+                }
+                return -1;
+            };
+            const idx = {
+                id: findIdx('序号'),
+                kana: findIdx('假名'),
+                kanji: findIdx('汉字/外文'),
+                level: findIdx('级别'),
+                book: findIdx('书籍名'),
+                version: findIdx('版本'),
+                author: findIdx('作者'),
+                page: findIdx('页数'),
+            };
+            for (let i = 1; i < rows.length; i++) {
+                const r = rows[i];
+                if (!r || r.length === 0) continue;
+                const kana = String(r[idx.kana] || '').trim();
+                if (!kana) continue;
+                const book = String(r[idx.book] || '').trim();
+                const version = String(r[idx.version] || '').trim();
+                const author = String(r[idx.author] || '').trim();
+                const pageRaw = String(r[idx.page] || '').trim();
+                const links = [];
+                if (pageRaw && book && version && author) {
+                    const pages = pageRaw.split(',').map(s => s.trim()).filter(Boolean);
+                    for (const p of pages) {
+                        const key = buildPageKey(book, version, author, p);
+                        if (pageJumpMap[key]) links.push(pageJumpMap[key]);
+                    }
+                }
+                const kanji = String(r[idx.kanji] || '').trim();
+                result.push({
+                    id: String(r[idx.id] || '').trim(),
+                    name: kana,
+                    type: '单词',
+                    kanji: kanji,
+                    level: String(r[idx.level] || '').trim(),
+                    book: book,
+                    version: version,
+                    author: author,
+                    page: pageRaw,
+                    links: links.filter(Boolean),
+                    detail: kanji + (kanji && String(r[idx.level] || '').trim() ? ' · ' : '') + String(r[idx.level] ||
+                        '').trim(),
+                    raw: r,
+                });
+            }
+            return result;
+        }
+
+        function buildPageKey(book, version, author, page) {
+            return (book || '') + '|||' + (version || '') + '|||' + (author || '') + '|||' + (page || '');
+        }
+
+        function parsePageJumpSheet(rows) {
+            const map = {};
+            const bookOrder = [];
+            const bookMap = {};
+            if (!rows || rows.length < 2) return { map, books: [], bookMap: {} };
+            const headers = rows[0];
+            const findIdx = (label) => {
+                for (let i = 0; i < headers.length; i++) {
+                    if (String(headers[i]).trim() === label) return i;
+                }
+                return -1;
+            };
+            const idx = {
+                book: findIdx('书籍'),
+                version: findIdx('版本'),
+                author: findIdx('作者'),
+                page: findIdx('页码'),
+                link: findIdx('链接'),
+            };
+            for (let i = 1; i < rows.length; i++) {
+                const r = rows[i];
+                if (!r || r.length === 0) continue;
+                const book = String(r[idx.book] || '').trim();
+                const version = String(r[idx.version] || '').trim();
+                const author = String(r[idx.author] || '').trim();
+                const page = String(r[idx.page] || '').trim();
+                const link = String(r[idx.link] || '').trim();
+                if (!book || !page) continue;
+                const key = buildPageKey(book, version, author, page);
+                map[key] = link;
+
+                const bookKey = book + '|||' + version + '|||' + author;
+                if (!bookMap[bookKey]) {
+                    bookMap[bookKey] = {
+                        id: bookKey,
+                        name: book,
+                        version: version,
+                        author: author,
+                        pages: [],
+                    };
+                    bookOrder.push(bookKey);
+                }
+                const existing = bookMap[bookKey].pages.find(p => p.page === page);
+                if (!existing) {
+                    bookMap[bookKey].pages.push({ page: page, link: link });
+                }
+            }
+            const books = bookOrder.map(key => bookMap[key]);
+            for (const b of books) {
+                b.pages.sort((a, b2) => {
+                    const na = parseInt(a.page, 10);
+                    const nb = parseInt(b2.page, 10);
+                    if (!isNaN(na) && !isNaN(nb)) return na - nb;
+                    return a.page.localeCompare(b2.page);
+                });
+            }
+            return { map, books, bookMap };
+        }
+
+        // ============================================================
+        //  加载 Excel / JSON
+        // ============================================================
+        function loadExcelFile(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array', cellDates: false });
+                    let all = [];
+                    let pageJumpMap = {};
+                    let shelfBooks = [];
+                    let shelfBookMap = {};
+
+                    if (workbook.SheetNames.includes('页码跳转')) {
+                        const sheet = workbook.Sheets['页码跳转'];
+                        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+                        const result = parsePageJumpSheet(rows);
+                        pageJumpMap = result.map;
+                        shelfBooks = result.books;
+                        shelfBookMap = result.bookMap;
+                    } else {
+                        for (const name of workbook.SheetNames) {
+                            const sheet = workbook.Sheets[name];
+                            const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+                            if (rows.length < 2) continue;
+                            const headers = rows[0].map(h => String(h).trim());
+                            const hasPage = headers.some(h => h === '页码' || h === '页数');
+                            const hasLink = headers.some(h => h === '链接');
+                            if (hasPage && hasLink) {
+                                const result = parsePageJumpSheet(rows);
+                                pageJumpMap = result.map;
+                                shelfBooks = result.books;
+                                shelfBookMap = result.bookMap;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (workbook.SheetNames.includes('语法')) {
+                        const sheet = workbook.Sheets['语法'];
+                        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+                        const grammar = parseGrammarSheet(rows, pageJumpMap);
+                        all = all.concat(grammar);
+                    } else {
+                        for (const name of workbook.SheetNames) {
+                            if (name === '单词' || name === '页码跳转') continue;
+                            const sheet = workbook.Sheets[name];
+                            const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+                            if (rows.length < 2) continue;
+                            const headers = rows[0].map(h => String(h).trim());
+                            if (headers.some(h => h === '知识点' || h === '知识点名称')) {
+                                const grammar = parseGrammarSheet(rows, pageJumpMap);
+                                all = all.concat(grammar);
+                                break;
+                            }
+                        }
+                    }
+
+                    if (workbook.SheetNames.includes('单词')) {
+                        const sheet = workbook.Sheets['单词'];
+                        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+                        const vocab = parseVocabSheet(rows, pageJumpMap);
+                        all = all.concat(vocab);
+                    } else {
+                        for (const name of workbook.SheetNames) {
+                            if (name === '语法' || name === '页码跳转') continue;
+                            const sheet = workbook.Sheets[name];
+                            const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+                            if (rows.length < 2) continue;
+                            const headers = rows[0].map(h => String(h).trim());
+                            if (headers.some(h => h === '假名' || h === '单词')) {
+                                const vocab = parseVocabSheet(rows, pageJumpMap);
+                                all = all.concat(vocab);
+                                break;
+                            }
+                        }
+                    }
+
+                    if (all.length === 0) {
+                        showToast('未能解析到有效数据，请检查 Excel 格式', 'error');
+                        return;
+                    }
+
+                    STATE.allData = all;
+                    STATE.loaded = true;
+                    STATE.shelfBooks = shelfBooks;
+                    STATE.shelfBookMap = shelfBookMap;
+
+                    updateBadge();
+                    updateFilterOptions();
+                    updateShelfCount();
+                    showToast(`✅ 成功加载 ${all.length} 条数据，书架 ${shelfBooks.length} 本书`, 'success');
+                    applyFilters();
+                } catch (err) {
+                    console.error(err);
+                    showToast('解析 Excel 失败: ' + err.message, 'error');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function loadJSONFile(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (!Array.isArray(data) && !data.data) {
+                        showToast('JSON 数据格式无效', 'error');
+                        return;
+                    }
+                    let items = data;
+                    let shelfBooks = [];
+                    let shelfBookMap = {};
+                    if (data.data && Array.isArray(data.data)) {
+                        items = data.data;
+                        if (data._shelfBooks) {
+                            shelfBooks = data._shelfBooks;
+                            shelfBookMap = data._shelfBookMap || {};
+                        }
+                    }
+                    if (!Array.isArray(items) || items.length === 0) {
+                        showToast('JSON 数据为空', 'error');
+                        return;
+                    }
+                    STATE.allData = items;
+                    STATE.loaded = true;
+                    if (shelfBooks.length > 0) {
+                        STATE.shelfBooks = shelfBooks;
+                        STATE.shelfBookMap = shelfBookMap;
+                    }
+                    updateBadge();
+                    updateFilterOptions();
+                    updateShelfCount();
+                    showToast(`✅ 成功加载 ${items.length} 条数据`, 'success');
+                    applyFilters();
+                } catch (err) {
+                    console.error(err);
+                    showToast('解析 JSON 失败: ' + err.message, 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function exportData() {
+            if (!STATE.loaded || STATE.allData.length === 0) {
+                showToast('暂无数据可导出，请先加载数据', 'error');
+                return;
+            }
+            const exportObj = {
+                data: STATE.allData,
+                _shelfBooks: STATE.shelfBooks,
+                _shelfBookMap: STATE.shelfBookMap,
+                exportedAt: new Date().toISOString(),
+            };
+            const json = JSON.stringify(exportObj, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'japanese_data_' + new Date().toISOString().slice(0, 10) + '.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(`📥 导出 ${STATE.allData.length} 条数据成功`, 'success');
+        }
+
+        // ============================================================
+        //  UI 更新
+        // ============================================================
+        function updateBadge() {
+            const count = STATE.allData.length;
+            dataBadge.textContent = count > 0 ? `${count} 条` : '未加载';
+            totalCount.textContent = count;
+        }
+
+        function updateShelfCount() {
+            shelfBookCount.textContent = STATE.shelfBooks.length + ' 本书';
+            const btn = $('shelfBtn');
+            btn.style.opacity = STATE.shelfBooks.length > 0 ? '1' : '0.5';
+            btn.style.pointerEvents = 'auto';
+        }
+
+        function showStatus(show) {
+            statusArea.classList.toggle('hidden', show);
+            resultsArea.classList.toggle('hidden', !show);
+        }
+
+        const BOOK_ORDER = ['蓝宝书', '考前对策', '红宝书'];
+
+        function getSortedBooks(booksSet) {
+            const books = Array.from(booksSet);
+            const sorted = [];
+            for (const b of BOOK_ORDER) {
+                if (books.includes(b)) {
+                    sorted.push(b);
+                    const idx = books.indexOf(b);
+                    if (idx > -1) books.splice(idx, 1);
+                }
+            }
+            books.sort((a, b2) => a.localeCompare(b2, 'zh'));
+            return sorted.concat(books);
+        }
+
+        function updateFilterOptions() {
+            const data = STATE.allData;
+            if (!data || data.length === 0) {
+                [filterType, filterBook, filterVersion, filterLevel].forEach(sel => {
+                    sel.innerHTML = '<option value="">全部</option>';
+                });
+                return;
+            }
+            const typeSet = new Set(data.map(d => d.type).filter(Boolean));
+            const currentType = filterType.value;
+            filterType.innerHTML = '<option value="">全部</option>';
+            [...typeSet].forEach(t => {
+                const opt = document.createElement('option');
+                opt.value = t;
+                opt.textContent = t;
+                filterType.appendChild(opt);
+            });
+            if (currentType && typeSet.has(currentType)) filterType.value = currentType;
+            else filterType.value = '';
+
+            const activeType = filterType.value;
+            let typeFiltered = data;
+            if (activeType) typeFiltered = data.filter(d => d.type === activeType);
+
+            const bookSet = new Set(typeFiltered.map(d => d.book).filter(Boolean));
+            const books = getSortedBooks(bookSet);
+            const currentBook = filterBook.value;
+            filterBook.innerHTML = '<option value="">全部</option>';
+            books.forEach(b => {
+                const opt = document.createElement('option');
+                opt.value = b;
+                opt.textContent = b;
+                filterBook.appendChild(opt);
+            });
+            if (currentBook && books.includes(currentBook)) filterBook.value = currentBook;
+            else filterBook.value = '';
+
+            const activeBook = filterBook.value;
+            let bookFiltered = typeFiltered;
+            if (activeBook) bookFiltered = typeFiltered.filter(d => d.book === activeBook);
+
+            const verSet = new Set(bookFiltered.map(d => d.version).filter(Boolean));
+            const versions = [...verSet].sort();
+            const currentVer = filterVersion.value;
+            filterVersion.innerHTML = '<option value="">全部</option>';
+            versions.forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = v;
+                opt.textContent = v;
+                filterVersion.appendChild(opt);
+            });
+            if (currentVer && versions.includes(currentVer)) filterVersion.value = currentVer;
+            else filterVersion.value = '';
+
+            const activeVer = filterVersion.value;
+            let verFiltered = bookFiltered;
+            if (activeVer) verFiltered = bookFiltered.filter(d => d.version === activeVer);
+
+            const levelSet = new Set(verFiltered.map(d => d.level).filter(Boolean));
+            const levels = [...levelSet].sort();
+            filterLevel.innerHTML = '<option value="">全部</option>';
+            levels.forEach(l => {
+                const opt = document.createElement('option');
+                opt.value = l;
+                opt.textContent = l;
+                filterLevel.appendChild(opt);
+            });
+            filterLevel.value = '';
+        }
+
+        function getFilters() {
+            return {
+                type: filterType.value,
+                book: filterBook.value,
+                version: filterVersion.value,
+                level: filterLevel.value,
+            };
+        }
+
+        function applyFilters() {
+            const keyword = searchInput.value.trim();
+            const filters = getFilters();
+            STATE.keyword = keyword;
+            STATE.filters = filters;
+
+            let data = STATE.allData;
+            if (!STATE.loaded || data.length === 0) {
+                showStatus(false);
+                return;
+            }
+
+            let filtered = [];
+            if (keyword === '') {
+                filtered = data.slice();
+            } else {
+                const kw = keyword.toLowerCase();
+                for (const item of data) {
+                    let match = false;
+                    if (item.name && item.name.toLowerCase().includes(kw)) match = true;
+                    if (item.detail && item.detail.toLowerCase().includes(kw)) match = true;
+                    if (item.kanji && item.kanji.toLowerCase().includes(kw)) match = true;
+                    if (item.level && item.level.toLowerCase().includes(kw)) match = true;
+                    if (item.book && item.book.toLowerCase().includes(kw)) match = true;
+                    if (match) filtered.push(item);
+                }
+            }
+
+            if (filters.type) filtered = filtered.filter(item => item.type === filters.type);
+            if (filters.book) filtered = filtered.filter(item => item.book === filters.book);
+            if (filters.version) filtered = filtered.filter(item => item.version === filters.version);
+            if (filters.level) filtered = filtered.filter(item => item.level === filters.level);
+
+            STATE.filtered = filtered;
+            STATE.totalFiltered = filtered.length;
+            STATE.currentPage = 1;
+            renderResults();
+        }
+
+        function resetFilters() {
+            filterType.value = '';
+            filterBook.value = '';
+            filterVersion.value = '';
+            filterLevel.value = '';
+            searchInput.value = '';
+            updateFilterOptions();
+            applyFilters();
+        }
+
+        function renderResults() {
+            const filtered = STATE.filtered;
+            const total = STATE.totalFiltered;
+            const pageSize = STATE.pageSize;
+            const page = STATE.currentPage;
+
+            if (filtered.length === 0) {
+                showStatus(true);
+                resultsGrid.innerHTML = `<div class="status-area" style="padding:40px 0;grid-column:1/-1;">
+                    <span class="emoji">🔍</span>
+                    <div class="msg">没有找到匹配的结果</div>
+                    <div class="sub">试试其他关键词或调整筛选条件</div>
+                </div>`;
+                pagination.innerHTML = '';
+                resultCount.textContent = '0';
+                resultMeta.textContent = '';
+                return;
+            }
+
+            const totalPages = Math.ceil(total / pageSize);
+            const start = (page - 1) * pageSize;
+            const end = Math.min(start + pageSize, total);
+            const pageItems = filtered.slice(start, end);
+
+            let html = '';
+            for (const item of pageItems) {
+                const typeClass = item.type === '语法' ? 'grammar' : 'vocab';
+                const typeEmoji = item.type === '语法' ? '📘' : '📗';
+                const nameDisplay = item.type === '语法' ? item.name : (item.name + (item.kanji ? ' (' + item.kanji + ')' :
+                ''));
+                const detailDisplay = item.type === '语法' ?
+                    (item.category || '') + (item.level ? ' · ' + item.level : '') :
+                    (item.kanji || '') + (item.level ? ' · ' + item.level : '');
+                const bookDisplay = item.book || '—';
+                const hasLink = item.links && item.links.length > 0;
+
+                html += `
+                    <div class="card" data-index="${start + pageItems.indexOf(item)}" onclick="openDetail(${start + pageItems.indexOf(item)})">
+                        <div class="title">${nameDisplay}</div>
+                        <div class="meta">
+                            <span class="tag ${typeClass}">${typeEmoji} ${item.type}</span>
+                            ${item.level ? `<span class="tag level">${item.level}</span>` : ''}
+                            <span class="book-info"><span class="book-icon">📖</span> ${bookDisplay}</span>
+                            ${hasLink ? `<span style="font-size:12px;color:#0b6e4f;">🔗</span>` : ''}
+                        </div>
+                        ${detailDisplay ? `<div class="detail-preview">${detailDisplay}</div>` : ''}
+                        <div class="click-hint">👆 点击查看详情</div>
+                    </div>
+                `;
+            }
+            resultsGrid.innerHTML = html;
+
+            resultCount.textContent = total;
+            resultMeta.textContent = `第 ${start+1}–${end} 条 / 共 ${total} 条`;
+
+            let pHtml = '';
+            const maxShow = 7;
+            let startP = 1,
+                endP = totalPages;
+            if (totalPages > maxShow) {
+                const half = Math.floor(maxShow / 2);
+                if (page <= half + 1) {
+                    endP = maxShow;
+                } else if (page >= totalPages - half) {
+                    startP = totalPages - maxShow + 1;
+                } else {
+                    startP = page - half;
+                    endP = page + half;
+                }
+                startP = Math.max(1, startP);
+                endP = Math.min(totalPages, endP);
+            }
+            pHtml += `<button onclick="goPage(1)" ${page===1?'disabled':''}>首页</button>`;
+            pHtml += `<button onclick="goPage(${page-1})" ${page<=1?'disabled':''}>‹</button>`;
+            for (let i = startP; i <= endP; i++) {
+                pHtml += `<button onclick="goPage(${i})" class="${i===page?'active':''}">${i}</button>`;
+            }
+            pHtml += `<button onclick="goPage(${page+1})" ${page>=totalPages?'disabled':''}>›</button>`;
+            pHtml += `<button onclick="goPage(${totalPages})" ${page>=totalPages?'disabled':''}>末页</button>`;
+            pHtml += `<span class="page-info">${page}/${totalPages}</span>`;
+            pHtml += `
+                <div class="jump-box">
+                    <input type="number" id="jumpPageInput" min="1" max="${totalPages}" placeholder="页码" />
+                    <button onclick="jumpToPage()">跳转</button>
+                </div>
+            `;
+            pagination.innerHTML = pHtml;
+
+            const jumpInput = document.getElementById('jumpPageInput');
+            if (jumpInput) {
+                jumpInput.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') jumpToPage();
+                });
+            }
+            showStatus(true);
+        }
+
+        function goPage(p) {
+            const total = Math.ceil(STATE.totalFiltered / STATE.pageSize);
+            if (p < 1 || p > total) return;
+            STATE.currentPage = p;
+            renderResults();
+            document.querySelector('.results-container').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function jumpToPage() {
+            const input = document.getElementById('jumpPageInput');
+            if (!input) return;
+            let val = parseInt(input.value, 10);
+            const total = Math.ceil(STATE.totalFiltered / STATE.pageSize);
+            if (isNaN(val) || val < 1) val = 1;
+            if (val > total) val = total;
+            input.value = val;
+            goPage(val);
+        }
+
+        // ============================================================
+        //  详情弹窗
+        // ============================================================
+        function openDetail(index) {
+            const items = STATE.filtered;
+            if (index < 0 || index >= items.length) return;
+            const item = items[index];
+            if (!item) return;
+
+            const nameDisplay = item.type === '语法' ? item.name : (item.name + (item.kanji ? ' (' + item.kanji + ')' : ''));
+            modalTitle.textContent = nameDisplay;
+
+            const typeEmoji = item.type === '语法' ? '📘' : '📗';
+            modalSubtitle.innerHTML = `
+                <span class="tag ${item.type==='语法'?'grammar':'vocab'}">${typeEmoji} ${item.type}</span>
+                ${item.level ? `<span class="tag level">${item.level}</span>` : ''}
+                ${item.book ? `<span style="color:var(--text-light);font-size:14px;">📖 ${item.book}</span>` : ''}
+            `;
+
+            const fields = [];
+            if (item.type === '语法') {
+                fields.push({ label: '类别', value: item.category || '—' });
+                fields.push({ label: '级别', value: item.level || '—' });
+            } else {
+                fields.push({ label: '假名', value: item.name || '—' });
+                fields.push({ label: '汉字/外文', value: item.kanji || '—' });
+                fields.push({ label: '级别', value: item.level || '—' });
+            }
+            fields.push({ label: '书籍', value: item.book || '—' });
+            fields.push({ label: '版本', value: item.version || '—' });
+            fields.push({ label: '作者', value: item.author || '—' });
+            fields.push({ label: '页数', value: item.page || '—' });
+            if (item.id) fields.push({ label: '序号', value: item.id });
+
+            let gridHtml = '';
+            for (const f of fields) {
+                gridHtml += `
+                    <div class="detail-item">
+                        <span class="label">${f.label}</span>
+                        <span class="value">${f.value}</span>
+                    </div>
+                `;
+            }
+            modalDetailGrid.innerHTML = gridHtml;
+
+            const links = item.links || [];
+            let linksHtml = '';
+            if (links.length > 0) {
+                linksHtml = `<span class="label">🔗 跳转链接</span><div class="link-list">`;
+                for (let i = 0; i < links.length; i++) {
+                    const url = links[i];
+                    if (url && url.startsWith('http')) {
+                        linksHtml +=
+                            `<a href="${url}" target="_blank" rel="noopener" class="link-btn">🔗 链接${i+1}</a>`;
+                    } else if (url) {
+                        linksHtml += `<span class="no-link">链接${i+1}: ${url}</span>`;
+                    }
+                }
+                linksHtml += `</div>`;
+            } else {
+                linksHtml = `<span class="no-link">暂无链接</span>`;
+            }
+            modalLinks.innerHTML = linksHtml;
+
+            modalOverlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            modalOverlay.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+        modalOverlay.addEventListener('click', function(e) {
+            if (e.target === modalOverlay) closeModal();
+        });
+        modalCloseBtn.addEventListener('click', closeModal);
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeModal();
+        });
+
+        // ============================================================
+        //  书架功能
+        // ============================================================
+        function openShelf() {
+            if (STATE.shelfBooks.length === 0) {
+                showToast('📭 暂无书籍数据，请先加载包含"页码跳转"表的 Excel', 'info');
+                return;
+            }
+            renderShelfBooks();
+            shelfModal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            shelfGoBack();
+        }
+
+        function closeShelf() {
+            shelfModal.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        function renderShelfBooks() {
+            const grid = shelfGrid;
+            if (STATE.shelfBooks.length === 0) {
+                grid.innerHTML = `<div class="shelf-empty"><span class="emoji">📭</span>暂无书籍</div>`;
+                return;
+            }
+            let html = '';
+            for (const book of STATE.shelfBooks) {
+                const hasLinks = book.pages.some(p => p.link && p.link.startsWith('http'));
+                html += `
+                    <div class="shelf-book-card" onclick="shelfViewBook('${book.id}')">
+                        <div class="book-icon">${hasLinks ? '📘' : '📕'}</div>
+                        <div class="book-name">${book.name}</div>
+                        <div class="book-meta">${book.version} · ${book.author || '—'}</div>
+                        <div class="book-pages-count"><strong>${book.pages.length}</strong> 页 ${hasLinks ? '· 🔗 有链接' : ''}</div>
+                    </div>
+                `;
+            }
+            grid.innerHTML = html;
+            shelfBookCount.textContent = STATE.shelfBooks.length + ' 本书';
+        }
+
+        function shelfViewBook(bookId) {
+            const book = STATE.shelfBooks.find(b => b.id === bookId);
+            if (!book) return;
+            STATE.currentShelfBookId = bookId;
+            let firstValid = book.pages.findIndex(p => p.link && p.link.startsWith('http'));
+            if (firstValid === -1) firstValid = 0;
+            STATE.currentPageIndex = Math.max(0, firstValid);
+
+            shelfMainView.style.display = 'none';
+            shelfPagesView.classList.add('active');
+            shelfPagesView.style.display = 'block';
+
+            shelfPagesBookTitle.textContent = book.name;
+            shelfPagesBookSub.textContent = book.version + ' · ' + (book.author || '—') + `  (共 ${book.pages.length} 页)`;
+
+            renderShelfPages(book);
+            updateListNav(book);
+            // 如果阅读器打开，同步更新，否则关闭
+            if (fsReader.classList.contains('active')) {
+                updateReaderNav(book);
+                loadReaderContent(book.pages[STATE.currentPageIndex].link);
+            }
+        }
+
+        function renderShelfPages(book) {
+            const grid = shelfPagesGrid;
+            if (!book || book.pages.length === 0) {
+                grid.innerHTML = `<div class="shelf-empty"><span class="emoji">📄</span>暂无页码</div>`;
+                return;
+            }
+            let html = '';
+            const currentIdx = STATE.currentPageIndex;
+            for (let i = 0; i < book.pages.length; i++) {
+                const p = book.pages[i];
+                const hasLink = p.link && p.link.startsWith('http');
+                const isActive = (i === currentIdx);
+                html += `
+                    <button class="page-btn ${hasLink ? 'has-link' : 'no-link'} ${isActive ? 'active-page' : ''}"
+                            onclick="shelfSelectPage(${i})"
+                            title="${hasLink ? '点击查看' : '无链接'}">
+                        <span class="page-num">${p.page}</span>
+                        ${hasLink ? '<span class="page-status">🔗</span>' : ''}
+                    </button>
+                `;
+            }
+            grid.innerHTML = html;
+        }
+
+        function shelfSelectPage(index) {
+            const book = STATE.shelfBooks.find(b => b.id === STATE.currentShelfBookId);
+            if (!book) return;
+            if (index < 0 || index >= book.pages.length) return;
+            STATE.currentPageIndex = index;
+            renderShelfPages(book);
+            updateListNav(book);
+            // 打开阅读器
+            if (!fsReader.classList.contains('active')) {
+                shelfOpenReader();
+            } else {
+                updateReaderNav(book);
+                loadReaderContent(book.pages[index].link);
+            }
+        }
+
+        function shelfNavigateList(delta) {
+            const book = STATE.shelfBooks.find(b => b.id === STATE.currentShelfBookId);
+            if (!book) return;
+            const total = book.pages.length;
+            let newIdx = STATE.currentPageIndex + delta;
+            if (newIdx < 0) newIdx = 0;
+            if (newIdx >= total) newIdx = total - 1;
+            if (newIdx === STATE.currentPageIndex) return;
+            STATE.currentPageIndex = newIdx;
+            renderShelfPages(book);
+            updateListNav(book);
+            if (fsReader.classList.contains('active')) {
+                updateReaderNav(book);
+                loadReaderContent(book.pages[newIdx].link);
+            } else {
+                shelfOpenReader();
+            }
+        }
+
+        function shelfListJumpTo() {
+            const val = parseInt(shelfListJumpInput.value, 10);
+            if (isNaN(val) || val < 1) return;
+            const book = STATE.shelfBooks.find(b => b.id === STATE.currentShelfBookId);
+            if (!book) return;
+            let idx = -1;
+            for (let i = 0; i < book.pages.length; i++) {
+                if (parseInt(book.pages[i].page, 10) === val) {
+                    idx = i;
+                    break;
+                }
+            }
+            if (idx === -1) {
+                showToast(`未找到页码 ${val}`, 'info');
+                return;
+            }
+            shelfSelectPage(idx);
+        }
+
+        function updateListNav(book) {
+            const total = book.pages.length;
+            const current = STATE.currentPageIndex + 1;
+            shelfListNavInfo.textContent = `${current} / ${total}`;
+            shelfListPrevBtn.disabled = (current <= 1);
+            shelfListNextBtn.disabled = (current >= total);
+            shelfListJumpInput.max = total;
+            shelfListJumpInput.placeholder = `1-${total}`;
+            if (total > 0) {
+                const pageNum = parseInt(book.pages[STATE.currentPageIndex].page, 10);
+                if (!isNaN(pageNum)) shelfListJumpInput.value = pageNum;
+            }
+        }
+
+        function shelfGoBack() {
+            STATE.currentShelfBookId = null;
+            STATE.currentPageIndex = 0;
+            shelfMainView.style.display = 'block';
+            shelfPagesView.classList.remove('active');
+            shelfPagesView.style.display = 'none';
+            renderShelfBooks();
+            if (fsReader.classList.contains('active')) {
+                shelfCloseReader();
+            }
+        }
+
+        // ============================================================
+        //  全屏阅读器功能
+        // ============================================================
+        function shelfOpenReader() {
+            const book = STATE.shelfBooks.find(b => b.id === STATE.currentShelfBookId);
+            if (!book) return;
+            if (book.pages.length === 0) return;
+            fsReader.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            updateReaderNav(book);
+            loadReaderContent(book.pages[STATE.currentPageIndex].link);
+        }
+
+        function loadReaderContent(link) {
+            fsIframe.style.display = 'none';
+            fsImg.style.display = 'none';
+            fsError.style.display = 'none';
+
+            if (!link || !link.startsWith('http')) {
+                fsError.style.display = 'flex';
+                fsDirectLink.href = '#';
+                fsDirectLink.textContent = '无有效链接';
+                return;
+            }
+
+            const imgExt = /\.(jpg|jpeg|png|gif|bmp|webp|svg)(\?.*)?$/i;
+            if (imgExt.test(link)) {
+                fsImg.src = link;
+                fsImg.style.display = 'block';
+                fsImg.onerror = function() {
+                    fsImg.style.display = 'none';
+                    fsError.style.display = 'flex';
+                    fsDirectLink.href = link;
+                    fsDirectLink.textContent = '点击在新窗口打开';
+                };
+                return;
+            }
+
+            fsIframe.src = link;
+            fsIframe.style.display = 'block';
+        }
+
+        function updateReaderNav(book) {
+            const total = book.pages.length;
+            const current = STATE.currentPageIndex + 1;
+            readerPageInfo.textContent = `${current} / ${total}`;
+            readerPrevBtn.disabled = (current <= 1);
+            readerNextBtn.disabled = (current >= total);
+            readerJumpInput.max = total;
+            readerJumpInput.placeholder = `1-${total}`;
+            if (total > 0) {
+                const pageNum = parseInt(book.pages[STATE.currentPageIndex].page, 10);
+                if (!isNaN(pageNum)) readerJumpInput.value = pageNum;
+            }
+        }
+
+        function shelfReaderNavigate(delta) {
+            const book = STATE.shelfBooks.find(b => b.id === STATE.currentShelfBookId);
+            if (!book) return;
+            const newIdx = STATE.currentPageIndex + delta;
+            if (newIdx < 0 || newIdx >= book.pages.length) return;
+            STATE.currentPageIndex = newIdx;
+            // 更新列表视图
+            renderShelfPages(book);
+            updateListNav(book);
+            // 更新阅读器
+            updateReaderNav(book);
+            loadReaderContent(book.pages[newIdx].link);
+        }
+
+        function shelfReaderJump() {
+            const val = parseInt(readerJumpInput.value, 10);
+            if (isNaN(val) || val < 1) return;
+            const book = STATE.shelfBooks.find(b => b.id === STATE.currentShelfBookId);
+            if (!book) return;
+            let idx = -1;
+            for (let i = 0; i < book.pages.length; i++) {
+                if (parseInt(book.pages[i].page, 10) === val) {
+                    idx = i;
+                    break;
+                }
+            }
+            if (idx === -1) {
+                showToast(`未找到页码 ${val}`, 'info');
+                return;
+            }
+            STATE.currentPageIndex = idx;
+            renderShelfPages(book);
+            updateListNav(book);
+            updateReaderNav(book);
+            loadReaderContent(book.pages[idx].link);
+        }
+
+        function shelfOpenNewWindow() {
+            const book = STATE.shelfBooks.find(b => b.id === STATE.currentShelfBookId);
+            if (!book) return;
+            const page = book.pages[STATE.currentPageIndex];
+            if (page && page.link && page.link.startsWith('http')) {
+                window.open(page.link, '_blank');
+            } else {
+                showToast('当前页码无有效链接', 'info');
+            }
+        }
+
+        function shelfCloseReader() {
+            fsReader.classList.remove('active');
+            document.body.style.overflow = '';
+            fsIframe.src = '';
+            fsImg.src = '';
+            fsError.style.display = 'none';
+        }
+
+        // ============================================================
+        //  事件绑定
+        // ============================================================
+        shelfCloseBtn.addEventListener('click', closeShelf);
+        shelfModal.addEventListener('click', function(e) {
+            if (e.target === shelfModal) closeShelf();
+        });
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                if (fsReader.classList.contains('active')) shelfCloseReader();
+                else if (shelfModal.classList.contains('active')) closeShelf();
+                else if (modalOverlay.classList.contains('active')) closeModal();
+            }
+        });
+        shelfListJumpInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') shelfListJumpTo();
+        });
+        readerJumpInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') shelfReaderJump();
+        });
+
+        // ============================================================
+        //  文件上传
+        // ============================================================
+        function triggerUploadExcel() { fileInputExcel.click(); }
+
+        function triggerLoadJSON() { fileInputJSON.click(); }
+
+        fileInputExcel.addEventListener('change', function(e) {
+            if (this.files && this.files.length > 0) {
+                loadExcelFile(this.files[0]);
+            }
+            this.value = '';
+        });
+
+        fileInputJSON.addEventListener('change', function(e) {
+            if (this.files && this.files.length > 0) {
+                loadJSONFile(this.files[0]);
+            }
+            this.value = '';
+        });
+
+        // ============================================================
+        //  搜索 & 筛选联动
+        // ============================================================
+        let searchTimer = null;
+        searchInput.addEventListener('input', function() {
+            if (searchTimer) { clearTimeout(searchTimer);
+                searchTimer = null; }
+            searchTimer = setTimeout(() => {
+                applyFilters();
+                searchTimer = null;
+            }, 280);
+        });
+        searchInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                if (searchTimer) { clearTimeout(searchTimer);
+                    searchTimer = null; }
+                applyFilters();
+            }
+        });
+
+        let filterTimer = null;
+        filterType.addEventListener('change', function() {
+            updateFilterOptions();
+            if (filterTimer) { clearTimeout(filterTimer);
+                filterTimer = null; }
+            filterTimer = setTimeout(() => applyFilters(), 200);
+        });
+        filterBook.addEventListener('change', function() {
+            updateFilterOptions();
+            if (filterTimer) { clearTimeout(filterTimer);
+                filterTimer = null; }
+            filterTimer = setTimeout(() => applyFilters(), 200);
+        });
+        filterVersion.addEventListener('change', function() {
+            updateFilterOptions();
+            if (filterTimer) { clearTimeout(filterTimer);
+                filterTimer = null; }
+            filterTimer = setTimeout(() => applyFilters(), 200);
+        });
+        filterLevel.addEventListener('change', function() {
+            if (filterTimer) { clearTimeout(filterTimer);
+                filterTimer = null; }
+            filterTimer = setTimeout(() => applyFilters(), 200);
+        });
+
+        // ============================================================
+        //  自动加载 data.json
+        // ============================================================
+        async function autoLoadData() {
+            try {
+                const resp = await fetch('data.json');
+                if (!resp.ok) return;
+                const json = await resp.json();
+                let data = json;
+                let shelfBooks = [];
+                let shelfBookMap = {};
+                if (json.data && Array.isArray(json.data)) {
+                    data = json.data;
+                    if (json._shelfBooks) {
+                        shelfBooks = json._shelfBooks;
+                        shelfBookMap = json._shelfBookMap || {};
+                    }
+                }
+                if (Array.isArray(data) && data.length > 0) {
+                    STATE.allData = data;
+                    STATE.loaded = true;
+                    if (shelfBooks.length > 0) {
+                        STATE.shelfBooks = shelfBooks;
+                        STATE.shelfBookMap = shelfBookMap;
+                    }
+                    updateBadge();
+                    updateFilterOptions();
+                    updateShelfCount();
+                    showToast(`✅ 自动加载 data.json (${data.length} 条)`, 'success');
+                    applyFilters();
+                }
+            } catch (_) {}
+        }
+
+        // ============================================================
+        //  初始化
+        // ============================================================
+        autoLoadData();
+        showStatus(false);
+        updateBadge();
+        updateShelfCount();
+
+        // 暴露全局函数
+        window.triggerUploadExcel = triggerUploadExcel;
+        window.triggerLoadJSON = triggerLoadJSON;
+        window.exportData = exportData;
+        window.openDetail = openDetail;
+        window.goPage = goPage;
+        window.jumpToPage = jumpToPage;
+        window.applyFilters = applyFilters;
+        window.resetFilters = resetFilters;
+        window.openShelf = openShelf;
+        window.closeShelf = closeShelf;
+        window.shelfViewBook = shelfViewBook;
+        window.shelfGoBack = shelfGoBack;
+        window.shelfSelectPage = shelfSelectPage;
+        window.shelfNavigateList = shelfNavigateList;
+        window.shelfListJumpTo = shelfListJumpTo;
+        window.shelfOpenReader = shelfOpenReader;
+        window.shelfReaderNavigate = shelfReaderNavigate;
+        window.shelfReaderJump = shelfReaderJump;
+        window.shelfOpenNewWindow = shelfOpenNewWindow;
+        window.shelfCloseReader = shelfCloseReader;
+        window.renderShelfBooks = renderShelfBooks;
+
+        console.log('📚 日语知识检索 (全屏阅读器) 已启动');
+        console.log('💡 书架书籍数:', STATE.shelfBooks.length);
+    </script>
+
+</body>
+</html>
